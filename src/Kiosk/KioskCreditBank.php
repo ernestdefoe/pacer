@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace ErnestDefoe\Pacer\Kiosk;
 
-use Ernestdefoe\Kiosk\Service\Credits;
+use ErnestDefoe\Kiosk\Service\Credits;
 use ErnestDefoe\Pacer\Credits\CreditBank;
 use Flarum\Http\UrlGenerator;
 use Flarum\User\User;

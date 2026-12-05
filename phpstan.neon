@@ -19,4 +19,4 @@ parameters:
     excludePaths:
         - src/Kiosk
     ignoreErrors:
-        - '#Ernestdefoe\\Kiosk\\#'
+        - '#ErnestDefoe\\Kiosk\\#'

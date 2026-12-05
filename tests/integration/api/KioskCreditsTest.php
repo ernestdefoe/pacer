@@ -16,7 +16,7 @@ class KioskCreditsTest extends PacerTestCase
 {
     protected function setUp(): void
     {
-        if (! class_exists(\Ernestdefoe\Kiosk\Extend\MeteredPosting::class)) {
+        if (! class_exists(\ErnestDefoe\Kiosk\Extend\MeteredPosting::class)) {
             $this->markTestSkipped('Needs a Kiosk release with Extend\MeteredPosting.');
         }
 
