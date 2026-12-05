@@ -1,57 +1,59 @@
 // Every colour comes from Flarum 2's CSS properties, so themes, dark mode and a coloured header
-// carry over. Link-like text is prefixed with html:not(#x-hi) to beat themes that recolour links.
-.ItemsPage {
-  color: var(--text-color);
+// carry over. The link is prefixed with html:not(#x-hi) to beat themes that recolour links.
+.PacerNotice {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: var(--border-radius, 6px);
+  background: var(--control-bg);
+  color: var(--control-color);
+  font-size: 13px;
+  line-height: 1.5;
+  min-width: 0;
 
-  &-heading {
-    color: var(--heading-color, var(--text-color));
-    margin: 0 0 16px;
+  &--blocked {
+    // Same palette, a firmer edge: it is the one thing in the way of posting.
+    box-shadow: inset 3px 0 0 var(--alert-error-bg, var(--primary-color));
   }
 
-  &-form {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 20px;
+  &-icon {
+    margin-top: 3px;
+    flex-shrink: 0;
+    color: var(--muted-color);
+  }
 
-    .FormControl {
-      flex: 1;
-      min-width: 0;
+  &-body {
+    flex: 1;
+    min-width: 0;
+
+    p {
+      margin: 0;
+      color: var(--control-color);
+      overflow-wrap: anywhere;
     }
   }
 
-  &-empty {
+  &-limit + &-limit,
+  &-limit + p,
+  p + &-limit {
+    margin-top: 6px;
+  }
+
+  &-exact {
     color: var(--muted-color);
   }
 
-  &-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
+  .Checkbox {
+    margin: 6px 0 0;
+    color: var(--control-color);
   }
 
-  &-item {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px 12px;
-    padding: 12px 0;
-    border-bottom: 1px solid var(--control-bg);
-  }
-
-  &-title {
-    flex: 1 1 200px;
-    min-width: 0;
-    overflow-wrap: anywhere;
-    color: var(--text-color);
-    font-weight: bold;
-  }
-
-  &-meta {
-    color: var(--muted-color);
-    font-size: 13px;
-  }
-
-  html:not(#x-hi) &-delete {
-    color: var(--muted-color);
+  html:not(#x-hi) & a.PacerNotice-buy {
+    display: inline-block;
+    margin-top: 4px;
+    color: var(--link-color, var(--primary-color));
+    font-weight: 600;
   }
 }

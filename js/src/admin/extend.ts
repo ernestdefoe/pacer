@@ -1,27 +1,18 @@
 import app from 'flarum/admin/app';
 import Extend from 'flarum/common/extenders';
+import Rule from '../common/models/Rule';
+import RulesPage from './components/RulesPage';
 
-/* Every setting and permission. The defaults live in extend.php (Extend\Settings), not here. */
+/* The rules page and the bypass permission. */
 export default [
-  new Extend.Admin()
-    .setting(
-      () => ({
-        setting: 'ernestdefoe-pacer.title_max_length',
-        type: 'number',
-        min: 1,
-        max: 200,
-        label: app.translator.trans('ernestdefoe-pacer.admin.settings.title_max_length'),
-        help: app.translator.trans('ernestdefoe-pacer.admin.settings.title_max_length_help'),
-      }),
-      100
-    )
-    .permission(
-      () => ({
-        permission: 'ernestdefoe-pacer.create',
-        icon: 'fas fa-cube',
-        label: app.translator.trans('ernestdefoe-pacer.admin.permissions.create'),
-      }),
-      'start',
-      50
-    ),
+  new Extend.Store().add('pacer-rules', Rule),
+  new Extend.Admin().page(RulesPage).permission(
+    () => ({
+      permission: 'ernestdefoe-pacer.bypass',
+      icon: 'fas fa-hourglass-half',
+      label: app.translator.trans('ernestdefoe-pacer.admin.permissions.bypass'),
+    }),
+    'start',
+    90
+  ),
 ];

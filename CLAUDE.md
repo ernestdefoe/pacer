@@ -6,12 +6,27 @@ Composer prefixes match class names letter for letter, and the CI's standards jo
 
 ## What this extension is
 
-_Fill this in: what it does, for whom, and the decisions behind it._
+A per-tag limit on new discussions: N every X hours/days per member, rolling window, asked for by
+andrewjs18 (vendor/classifieds forum, 2026-12-02: "1 thread every 3 days in buy/sell/trade").
 
-It was generated from `ernestdefoe/flarum-extension-template`. The example **Item** (model, JSON:API
-resource `pacer-items`, policy, migration, `/items` page, admin setting, permission,
-notification and tests) shows every piece wired the Floxum-100 way: replace it with the real feature,
-keeping the shape.
+- Rules: `pacer_rules` (one per tag, optional child tags, group overrides as JSON; most generous wins,
+  `max: null` = no limit). Admin-only JSON:API resource `pacer-rules`; cached list in `Rules`.
+- Ledger: `pacer_starts`, one row per (discussion, rule) when a member starts or moves their own discussion
+  into a ruled tag. It outlives the discussion (discussion_id nulls), so deleting does not free the slot.
+  `paid` rows (Kiosk credit or pass) do not count. A new rule backfills from discussions in its window.
+- `Listener\CheckTags` (Discussion Saving): 422 over the limit, writes the ledger in afterSave, takes a
+  5-second per-member cache lock released by `Listener\SettleStart` (Started / DiscussionWasTagged),
+  which also spends Kiosk credits only once the discussion exists.
+- Staff: `ernestdefoe-pacer.bypass` (Moderators by default; admins always). Moves by anyone but the
+  author are neither checked nor counted.
+- Composer: `GET /api/pacer-allowances` when a discussion composer opens (no page-load cost); the
+  notice is spliced into DiscussionComposer's view; `pacerUseCredit` attribute opts into spending.
+- Kiosk (optional): `Kiosk\KioskCreditBank` + Kiosk's `Extend\MeteredPosting` seam (Kiosk then neither
+  locks ruled tags nor auto-spends there). The seam was proposed to the Command Center on 2026-12-05
+  (patch: side-session-notes …/kiosk-metered-posting-seam.patch, local branch
+  `proposal/metered-posting` in ~/github/kiosk). Until a Kiosk release has it: phpstan excludes
+  src/Kiosk, `KioskCreditsTest` skips, composer `conflict` keeps older Kiosk out (bump the version
+  there to the real release).
 
 ## First steps after generating
 

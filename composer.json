@@ -1,9 +1,14 @@
 {
     "name": "ernestdefoe/pacer",
-    "description": "Pacer for Flarum 2.",
+    "description": "Limit how many new discussions each member can start in a tag: N every X days, more for chosen groups, with Kiosk credits to post past it.",
     "keywords": [
         "flarum",
-        "flarum-extension"
+        "flarum-extension",
+        "posting limit",
+        "rate limit",
+        "tags",
+        "classifieds",
+        "kiosk"
     ],
     "type": "flarum-extension",
     "license": "MIT",
@@ -22,7 +27,8 @@
     ],
     "require": {
         "php": "^8.3",
-        "flarum/core": "^2.0"
+        "flarum/core": "^2.0",
+        "flarum/tags": "^2.0"
     },
     "require-dev": {
         "ernestdefoe/flarum-dev-kit": "^1.0",
@@ -51,11 +57,13 @@
             "title": "Pacer",
             "category": "feature",
             "icon": {
-                "name": "fas fa-cube",
-                "backgroundColor": "#4d698e",
+                "name": "fas fa-hourglass-half",
+                "backgroundColor": "#3b6e8f",
                 "color": "#ffffff"
             },
-            "optional-dependencies": []
+            "optional-dependencies": [
+                "ernestdefoe/kiosk"
+            ]
         }
     },
     "config": {
@@ -82,5 +90,11 @@
         "analyse:phpstan": "Run static analysis"
     },
     "minimum-stability": "beta",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "suggest": {
+        "ernestdefoe/kiosk": "Sell listing credits that let a member post past the limit."
+    },
+    "conflict": {
+        "ernestdefoe/kiosk": "<1.6"
+    }
 }
