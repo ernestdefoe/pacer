@@ -4,20 +4,17 @@ declare(strict_types=1);
 
 namespace ErnestDefoe\Pacer\Api;
 
-use Carbon\Carbon;
+use ErnestDefoe\Pacer\Job\BackfillRule;
 use ErnestDefoe\Pacer\Rule;
 use ErnestDefoe\Pacer\Rules;
-use ErnestDefoe\Pacer\Start;
 use Flarum\Api\Context;
 use Flarum\Api\Endpoint;
 use Flarum\Api\Resource\AbstractDatabaseResource;
 use Flarum\Api\Schema;
-use Flarum\Discussion\Discussion;
 use Flarum\Foundation\ValidationException;
 use Flarum\Locale\TranslatorInterface;
-use Flarum\Tags\Tag;
+use Illuminate\Contracts\Queue\Queue;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Query\Builder as QueryBuilder;
 use Tobyz\JsonApiServer\Context as BaseContext;
 
 /**
@@ -36,7 +33,11 @@ class RuleResource extends AbstractDatabaseResource
 
     public const MAX_PERIOD_HOURS = 8760;
 
-    public function __construct(private readonly Rules $rules, private readonly TranslatorInterface $translator)
+    public function __construct(
+        private readonly Rules $rules,
+        private readonly TranslatorInterface $translator,
+        private readonly Queue $queue,
+    )
     {
     }
 
@@ -105,7 +106,7 @@ class RuleResource extends AbstractDatabaseResource
     /** @param Context $context */
     public function created(object $model, BaseContext $context): ?object
     {
-        $this->backfill($model);
+        $this->queue->push(new BackfillRule($model->id));
         $this->rules->forget();
 
         return $model;
@@ -123,35 +124,6 @@ class RuleResource extends AbstractDatabaseResource
     public function deleted(object $model, BaseContext $context): void
     {
         $this->rules->forget();
-    }
-
-    /**
-     * A new rule starts from what members already posted in its window, so turning it on does
-     * not hand everyone a fresh allowance. One INSERT … SELECT.
-     */
-    private function backfill(Rule $rule): void
-    {
-        $tagIds = [$rule->tag_id];
-        if ($rule->include_children) {
-            $tagIds = [...$tagIds, ...array_map('intval', Tag::query()->where('parent_id', $rule->tag_id)->pluck('id')->all())];
-        }
-
-        $since = Carbon::now()->subHours($rule->period_hours);
-        $source = Discussion::query()
-            ->whereNotNull('user_id')
-            ->where('created_at', '>', $since)
-            ->whereExists(fn (QueryBuilder $query) => $query->selectRaw('1')
-                ->from('discussion_tag')
-                ->whereColumn('discussion_tag.discussion_id', 'discussions.id')
-                ->whereIn('discussion_tag.tag_id', $tagIds))
-            ->toBase()
-            ->select(['user_id'])
-            ->selectRaw('? as rule_id', [$rule->id])
-            ->addSelect('id')
-            ->selectRaw('? as paid', [false])
-            ->addSelect('created_at');
-
-        Start::query()->insertUsing(['user_id', 'rule_id', 'discussion_id', 'paid', 'created_at'], $source);
     }
 
     /** @return list<array{groupId: int, max: int|null, periodHours: int}> */
