@@ -57,7 +57,7 @@ class CheckTags
         $lock = $this->lock((int) $actor->id);
 
         try {
-            $plan = $this->limiter->check($actor, $tagIds, (bool) Arr::get($event->data, 'attributes.pacerUseCredit'));
+            $plan = $this->limiter->check($actor, $tagIds, $this->pending->wantsCredit($discussion));
         } catch (ValidationException $e) {
             $lock?->release();
 

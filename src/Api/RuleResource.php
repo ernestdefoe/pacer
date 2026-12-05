@@ -116,6 +116,14 @@ class RuleResource extends AbstractDatabaseResource
     {
         $this->rules->forget();
 
+        // Wider than before (its child tags, or a longer window): count what it now covers too.
+        // The job skips discussions already in the ledger.
+        $before = $model->getPrevious();
+        if (($model->wasChanged('include_children') && $model->include_children)
+            || ($model->wasChanged('period_hours') && is_numeric($before['period_hours'] ?? null) && $model->period_hours > (int) $before['period_hours'])) {
+            $this->queue->push(new BackfillRule($model->id));
+        }
+
         return $model;
     }
 

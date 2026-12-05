@@ -136,6 +136,23 @@ class LimitTest extends PacerTestCase
     }
 
     #[Test]
+    public function widening_a_rule_counts_what_it_now_covers(): void
+    {
+        $id = $this->json($this->start(self::MEMBER, [self::BST], 'Posted a while ago'))['data']['id'];
+        $this->database()->table('discussions')->where('id', $id)->update(['created_at' => Carbon::now()->subHours(30)]);
+
+        $rule = $this->rule(self::BST, 1, 24);
+        $this->assertSame(0, $this->database()->table('pacer_starts')->count(), 'Outside the 24-hour window');
+
+        $this->assertSame(200, $this->api('PATCH', '/pacer-rules/'.$rule['id'], 1, ['type' => 'pacer-rules', 'id' => $rule['id'], 'attributes' => ['periodHours' => 72]])->getStatusCode());
+        $this->assertSame(1, $this->database()->table('pacer_starts')->count(), 'Inside the 72-hour window now');
+        $this->assertSame(422, $this->start(self::MEMBER, [self::BST], 'Too soon')->getStatusCode());
+
+        $this->assertSame(200, $this->api('PATCH', '/pacer-rules/'.$rule['id'], 1, ['type' => 'pacer-rules', 'id' => $rule['id'], 'attributes' => ['periodHours' => 96]])->getStatusCode());
+        $this->assertSame(1, $this->database()->table('pacer_starts')->count(), 'Never counted twice');
+    }
+
+    #[Test]
     public function the_composer_can_ask_where_a_member_stands(): void
     {
         $this->rule(self::BST, 1, 72);

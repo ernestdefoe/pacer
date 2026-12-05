@@ -9,17 +9,32 @@ use Illuminate\Contracts\Cache\Lock;
 use WeakMap;
 
 /**
- * Between "allowed" (Saving) and "saved" (Started / DiscussionWasTagged), within one request:
- * the credits to spend once the discussion is really there, and the member's lock.
+ * Within one request, for a discussion being saved: whether the member chose to spend a credit,
+ * then (between "allowed" and "saved") the credits to spend once it is really there, and the
+ * member's lock.
  */
 class Pending
 {
     /** @var WeakMap<Discussion, array{spend: list<list<int>>, lock: Lock|null}> */
     private WeakMap $items;
 
+    /** @var WeakMap<Discussion, bool> the member chose to spend a credit (Api\DiscussionFields) */
+    private WeakMap $creditWanted;
+
     public function __construct()
     {
         $this->items = new WeakMap();
+        $this->creditWanted = new WeakMap();
+    }
+
+    public function wantCredit(Discussion $discussion, bool $want): void
+    {
+        $this->creditWanted[$discussion] = $want;
+    }
+
+    public function wantsCredit(Discussion $discussion): bool
+    {
+        return $this->creditWanted[$discussion] ?? false;
     }
 
     /** @param list<list<int>> $spend one entry per credit, each the tags it may be spent for */
