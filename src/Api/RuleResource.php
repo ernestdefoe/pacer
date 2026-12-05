@@ -37,8 +37,7 @@ class RuleResource extends AbstractDatabaseResource
         private readonly Rules $rules,
         private readonly TranslatorInterface $translator,
         private readonly Queue $queue,
-    )
-    {
+    ) {
     }
 
     public function type(): string
