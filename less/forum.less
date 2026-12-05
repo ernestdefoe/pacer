@@ -41,19 +41,28 @@
     margin-top: 6px;
   }
 
-  &-exact {
-    color: var(--muted-color);
-  }
-
-  .Checkbox {
+  &-credit {
+    display: flex;
+    gap: 8px;
+    align-items: center;
     margin: 6px 0 0;
+    font-weight: 600;
     color: var(--control-color);
+    cursor: pointer;
+
+    input {
+      margin: 0;
+      flex-shrink: 0;
+    }
   }
 
   html:not(#x-hi) & a.PacerNotice-buy {
-    display: inline-block;
-    margin-top: 4px;
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    margin-top: 6px;
     color: var(--link-color, var(--primary-color));
     font-weight: 600;
+    text-decoration: underline;
   }
 }

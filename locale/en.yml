@@ -47,8 +47,8 @@ ernestdefoe-pacer:
   forum:
     composer:
       remaining: "{count, plural, one {You can start # more discussion in {tag} right now.} other {You can start # more discussions in {tag} right now.}}"
-      wait: You can start your next discussion in {tag} {time}.
+      wait: You can start your next discussion in {tag} {time} ({date}).
       not_allowed: You can't start a new discussion in {tag}.
       pass: Your posting pass covers {tag}, so you can post here without waiting.
       use_credit: "{count, plural, one {Use my listing credit (# left)} other {Use one of my listing credits (# left)}}"
-      buy: Buy more
+      buy: Buy listing credits

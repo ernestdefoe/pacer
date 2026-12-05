@@ -1,6 +1,5 @@
 import app from 'flarum/forum/app';
 import Component, { type ComponentAttrs } from 'flarum/common/Component';
-import Switch from 'flarum/common/components/Switch';
 import Icon from 'flarum/common/components/Icon';
 import classList from 'flarum/common/utils/classList';
 import type { Limit } from '../Allowances';
@@ -47,21 +46,22 @@ export default class PacerNotice extends Component<Attrs> {
       <div className="PacerNotice-limit">
         <p>
           {when
-            ? app.translator.trans('ernestdefoe-pacer.forum.composer.wait', { tag, time: when.fromNow() })
+            ? app.translator.trans('ernestdefoe-pacer.forum.composer.wait', { tag, time: when.fromNow(), date: when.format('llll') })
             : app.translator.trans('ernestdefoe-pacer.forum.composer.not_allowed', { tag })}
-          {when && (
-            <time className="PacerNotice-exact" dateTime={when.toISOString()}>
-              {' (' + when.format('LLLL') + ')'}
-            </time>
-          )}
         </p>
         {limit.credits > 0 && (
-          <Switch state={!!composer.fields.pacerUseCredit} onchange={(value: boolean) => (composer.fields.pacerUseCredit = value)}>
-            {app.translator.trans('ernestdefoe-pacer.forum.composer.use_credit', { count: limit.credits })}
-          </Switch>
+          <label className="PacerNotice-credit">
+            <input
+              type="checkbox"
+              checked={!!composer.fields.pacerUseCredit}
+              onchange={(e: Event) => (composer.fields.pacerUseCredit = (e.target as HTMLInputElement).checked)}
+            />
+            <span>{app.translator.trans('ernestdefoe-pacer.forum.composer.use_credit', { count: limit.credits })}</span>
+          </label>
         )}
         {this.attrs.storeUrl && (
           <a className="PacerNotice-buy" href={this.attrs.storeUrl}>
+            <Icon name="fas fa-cart-shopping" />
             {app.translator.trans('ernestdefoe-pacer.forum.composer.buy')}
           </a>
         )}
