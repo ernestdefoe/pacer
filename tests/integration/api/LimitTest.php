@@ -154,6 +154,18 @@ class LimitTest extends PacerTestCase
     }
 
     #[Test]
+    public function a_rule_on_a_tag_the_member_cannot_see_stays_hidden(): void
+    {
+        $this->database()->table('tags')->insert(['id' => 9, 'name' => 'Staff market', 'slug' => 'staff-market', 'position' => 5, 'is_restricted' => true]);
+        $this->rule(9, 1, 24);
+        $this->rule(self::BST, 1, 72);
+
+        $limits = $this->json($this->api('GET', '/pacer-allowances', self::MEMBER))['data']['attributes']['limits'];
+        $this->assertSame([self::BST], array_column($limits, 'tagId'));
+        $this->assertStringNotContainsString('Staff market', json_encode($limits) ?: '');
+    }
+
+    #[Test]
     public function only_administrators_manage_rules(): void
     {
         $rule = $this->rule(self::BST, 1, 72);

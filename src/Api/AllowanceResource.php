@@ -12,6 +12,8 @@ use Flarum\Api\Endpoint;
 use Flarum\Api\Resource\AbstractResource;
 use Flarum\Api\Resource\Contracts\Findable;
 use Flarum\Api\Schema;
+use Flarum\Tags\Tag;
+use Flarum\User\User;
 use stdClass;
 use Tobyz\JsonApiServer\Context as BaseContext;
 
@@ -88,6 +90,32 @@ class AllowanceResource extends AbstractResource implements Findable
             'nextAt' => $status['nextAt']?->toIso8601String(),
             'credits' => $status['credits'],
             'pass' => $status['pass'],
-        ], $this->limiter->status($actor, $this->rules->all()));
+        ], $this->limiter->status($actor, $this->visibleRules($actor)));
+    }
+
+    /**
+     * Only rules on tags this member can see, and only the child tags they can see: a restricted
+     * tag's name and limits are nobody else's business. One query.
+     *
+     * @return list<array{id: int, tagId: int, tagName: string, tagIds: list<int>, max: int, periodHours: int, groups: list<array{groupId: int, max: int|null, periodHours: int}>}>
+     */
+    private function visibleRules(User $actor): array
+    {
+        $rules = $this->rules->all();
+        if ($rules === []) {
+            return [];
+        }
+
+        $visible = array_map('intval', Tag::whereVisibleTo($actor)->whereIn('id', $this->rules->tagIds())->pluck('id')->all());
+
+        $out = [];
+        foreach ($rules as $rule) {
+            if (in_array($rule['tagId'], $visible, true)) {
+                $rule['tagIds'] = array_values(array_intersect($rule['tagIds'], $visible));
+                $out[] = $rule;
+            }
+        }
+
+        return $out;
     }
 }
