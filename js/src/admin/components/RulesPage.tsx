@@ -3,6 +3,7 @@ import type Mithril from 'mithril';
 import ExtensionPage, { type ExtensionPageAttrs } from 'flarum/admin/components/ExtensionPage';
 import Button from 'flarum/common/components/Button';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import Select from 'flarum/common/components/Select';
 import Switch from 'flarum/common/components/Switch';
 import extractText from 'flarum/common/utils/extractText';
 import type Group from 'flarum/common/models/Group';
@@ -89,19 +90,12 @@ export default class RulesPage extends ExtensionPage {
       <div className="PacerRules-row">
         <label className="PacerRules-field PacerRules-field--tag">
           <span>{app.translator.trans('ernestdefoe-pacer.admin.rules.tag_label')}</span>
-          <select
-            className="FormControl"
-            value={draft.tagId}
+          <Select
+            value={'t' + draft.tagId}
             disabled={!!draft.rule}
-            onchange={(e: Event) => (draft.tagId = (e.target as HTMLSelectElement).value)}
-          >
-            <option value="">{app.translator.trans('ernestdefoe-pacer.admin.rules.tag_placeholder')}</option>
-            {this.tags().map((tag) => (
-              <option value={tag.id()} disabled={taken.has(tag.id()!)}>
-                {(tag.parent() ? '— ' : '') + tag.name()}
-              </option>
-            ))}
-          </select>
+            options={this.tagOptions(taken)}
+            onchange={(value: string) => (draft.tagId = value.slice(1))}
+          />
         </label>
         <label className="PacerRules-field PacerRules-field--max">
           <span>{app.translator.trans('ernestdefoe-pacer.admin.rules.max_label')}</span>
@@ -161,27 +155,24 @@ export default class RulesPage extends ExtensionPage {
             value={target.amount}
             oninput={(e: Event) => (target.amount = (e.target as HTMLInputElement).value)}
           />
-          <select className="FormControl" value={target.unit} onchange={(e: Event) => (target.unit = (e.target as HTMLSelectElement).value as Unit)}>
-            <option value="hours">{app.translator.trans('ernestdefoe-pacer.admin.rules.unit_hours')}</option>
-            <option value="days">{app.translator.trans('ernestdefoe-pacer.admin.rules.unit_days')}</option>
-          </select>
+          <Select
+            value={target.unit}
+            options={{
+              hours: extractText(app.translator.trans('ernestdefoe-pacer.admin.rules.unit_hours')),
+              days: extractText(app.translator.trans('ernestdefoe-pacer.admin.rules.unit_days')),
+            }}
+            onchange={(value: Unit) => (target.unit = value)}
+          />
         </span>
       </label>
     );
   }
 
   private groupRow(draft: Draft, group: GroupDraft) {
-    const groups = app.store.all<Group>('groups').filter((g) => !['1', '2'].includes(g.id()!));
-
     return (
       <div className="PacerRules-row PacerRules-groupRow">
         <label className="PacerRules-field PacerRules-field--tag">
-          <select className="FormControl" value={group.groupId} onchange={(e: Event) => (group.groupId = (e.target as HTMLSelectElement).value)}>
-            <option value="">{app.translator.trans('ernestdefoe-pacer.admin.rules.group_placeholder')}</option>
-            {groups.map((g) => (
-              <option value={g.id()}>{g.namePlural()}</option>
-            ))}
-          </select>
+          <Select value={'g' + group.groupId} options={this.groupOptions()} onchange={(value: string) => (group.groupId = value.slice(1))} />
         </label>
         <Switch state={group.noLimit} onchange={(value: boolean) => (group.noLimit = value)}>
           {app.translator.trans('ernestdefoe-pacer.admin.rules.no_limit')}
@@ -262,6 +253,30 @@ export default class RulesPage extends ExtensionPage {
         draft.busy = false;
       })
       .finally(() => m.redraw());
+  }
+
+  /**
+   * Option keys carry a letter: number-like keys would be put first and sorted by the browser's
+   * object order, moving the placeholder to the end.
+   */
+  private tagOptions(taken: Set<string>) {
+    const options: Record<string, string | { label: string; disabled?: boolean }> = {
+      t: extractText(app.translator.trans('ernestdefoe-pacer.admin.rules.tag_placeholder')),
+    };
+    for (const tag of this.tags()) {
+      options['t' + tag.id()] = { label: (tag.parent() ? '— ' : '') + tag.name(), disabled: taken.has(tag.id()!) };
+    }
+
+    return options;
+  }
+
+  private groupOptions() {
+    const options: Record<string, string> = { g: extractText(app.translator.trans('ernestdefoe-pacer.admin.rules.group_placeholder')) };
+    for (const group of app.store.all<Group>('groups')) {
+      if (!['1', '2'].includes(group.id()!)) options['g' + group.id()] = group.namePlural();
+    }
+
+    return options;
   }
 
   /** Every tag, children straight after their parent. */
