@@ -69,67 +69,82 @@ export default class RulesPage extends ExtensionPage {
   }
 
   private card(draft: Draft) {
-    const tags = this.tags();
-    const taken = new Set((this.drafts ?? []).filter((d) => d !== draft && d.rule).map((d) => d.tagId));
-
     return (
       <div className="PacerRules-card" key={draft.rule?.id() ?? 'new'}>
-        <div className="PacerRules-row">
-          <label className="PacerRules-field PacerRules-field--tag">
-            <span>{app.translator.trans('ernestdefoe-pacer.admin.rules.tag_label')}</span>
-            <select
-              className="FormControl"
-              value={draft.tagId}
-              disabled={!!draft.rule}
-              onchange={(e: Event) => (draft.tagId = (e.target as HTMLSelectElement).value)}
-            >
-              <option value="">{app.translator.trans('ernestdefoe-pacer.admin.rules.tag_placeholder')}</option>
-              {tags.map((tag) => (
-                <option value={tag.id()} disabled={taken.has(tag.id()!)}>
-                  {(tag.parent() ? '— ' : '') + tag.name()}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="PacerRules-field PacerRules-field--max">
-            <span>{app.translator.trans('ernestdefoe-pacer.admin.rules.max_label')}</span>
-            <input
-              className="FormControl"
-              type="number"
-              min="0"
-              max="1000"
-              value={draft.max}
-              oninput={(e: Event) => (draft.max = (e.target as HTMLInputElement).value)}
-            />
-          </label>
-          {this.periodFields(draft)}
-        </div>
-
+        {this.limitRow(draft)}
         <Switch state={draft.includeChildren} onchange={(value: boolean) => (draft.includeChildren = value)}>
           {app.translator.trans('ernestdefoe-pacer.admin.rules.include_children')}
         </Switch>
+        {this.groupsSection(draft)}
+        {this.actions(draft)}
+      </div>
+    );
+  }
 
-        <div className="PacerRules-groups">
-          <h4>{app.translator.trans('ernestdefoe-pacer.admin.rules.groups_heading')}</h4>
-          <p className="helpText">{app.translator.trans('ernestdefoe-pacer.admin.rules.groups_help')}</p>
-          {draft.groups.map((group) => this.groupRow(draft, group))}
-          <Button
-            className="Button Button--link"
-            icon="fas fa-plus"
-            onclick={() => draft.groups.push({ groupId: '', noLimit: false, max: draft.max, amount: draft.amount, unit: draft.unit })}
+  /** The tag (fixed once saved), how many, and every how long. */
+  private limitRow(draft: Draft) {
+    const taken = new Set((this.drafts ?? []).filter((d) => d !== draft && d.rule).map((d) => d.tagId));
+
+    return (
+      <div className="PacerRules-row">
+        <label className="PacerRules-field PacerRules-field--tag">
+          <span>{app.translator.trans('ernestdefoe-pacer.admin.rules.tag_label')}</span>
+          <select
+            className="FormControl"
+            value={draft.tagId}
+            disabled={!!draft.rule}
+            onchange={(e: Event) => (draft.tagId = (e.target as HTMLSelectElement).value)}
           >
-            {app.translator.trans('ernestdefoe-pacer.admin.rules.add_group_button')}
-          </Button>
-        </div>
+            <option value="">{app.translator.trans('ernestdefoe-pacer.admin.rules.tag_placeholder')}</option>
+            {this.tags().map((tag) => (
+              <option value={tag.id()} disabled={taken.has(tag.id()!)}>
+                {(tag.parent() ? '— ' : '') + tag.name()}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="PacerRules-field PacerRules-field--max">
+          <span>{app.translator.trans('ernestdefoe-pacer.admin.rules.max_label')}</span>
+          <input
+            className="FormControl"
+            type="number"
+            min="0"
+            max="1000"
+            value={draft.max}
+            oninput={(e: Event) => (draft.max = (e.target as HTMLInputElement).value)}
+          />
+        </label>
+        {this.periodFields(draft)}
+      </div>
+    );
+  }
 
-        <div className="PacerRules-actions">
-          <Button className="Button Button--primary" loading={draft.busy} disabled={!draft.tagId} onclick={() => this.save(draft)}>
-            {app.translator.trans('ernestdefoe-pacer.admin.rules.save_button')}
-          </Button>
-          <Button className="Button Button--danger" disabled={draft.busy} onclick={() => this.remove(draft)}>
-            {app.translator.trans('ernestdefoe-pacer.admin.rules.delete_button')}
-          </Button>
-        </div>
+  private groupsSection(draft: Draft) {
+    return (
+      <div className="PacerRules-groups">
+        <h4>{app.translator.trans('ernestdefoe-pacer.admin.rules.groups_heading')}</h4>
+        <p className="helpText">{app.translator.trans('ernestdefoe-pacer.admin.rules.groups_help')}</p>
+        {draft.groups.map((group) => this.groupRow(draft, group))}
+        <Button
+          className="Button Button--link"
+          icon="fas fa-plus"
+          onclick={() => draft.groups.push({ groupId: '', noLimit: false, max: draft.max, amount: draft.amount, unit: draft.unit })}
+        >
+          {app.translator.trans('ernestdefoe-pacer.admin.rules.add_group_button')}
+        </Button>
+      </div>
+    );
+  }
+
+  private actions(draft: Draft) {
+    return (
+      <div className="PacerRules-actions">
+        <Button className="Button Button--primary" loading={draft.busy} disabled={!draft.tagId} onclick={() => this.save(draft)}>
+          {app.translator.trans('ernestdefoe-pacer.admin.rules.save_button')}
+        </Button>
+        <Button className="Button Button--danger" disabled={draft.busy} onclick={() => this.remove(draft)}>
+          {app.translator.trans('ernestdefoe-pacer.admin.rules.delete_button')}
+        </Button>
       </div>
     );
   }
