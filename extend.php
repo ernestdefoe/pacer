@@ -20,6 +20,7 @@ declare(strict_types=1);
 use ErnestDefoe\Pacer\Api\AllowanceResource;
 use ErnestDefoe\Pacer\Api\DiscussionFields;
 use ErnestDefoe\Pacer\Api\RuleResource;
+use ErnestDefoe\Pacer\Console\PruneCommand;
 use ErnestDefoe\Pacer\Kiosk\KioskServiceProvider;
 use ErnestDefoe\Pacer\Kiosk\MeteredTags;
 use ErnestDefoe\Pacer\Listener\CheckTags;
@@ -31,6 +32,7 @@ use Flarum\Discussion\Event\Saving;
 use Flarum\Discussion\Event\Started;
 use Flarum\Extend;
 use Flarum\Tags\Event\DiscussionWasTagged;
+use Illuminate\Console\Scheduling\Event;
 
 return [
     (new Extend\Frontend('forum'))
@@ -60,11 +62,18 @@ return [
         ->listen(\Flarum\Tags\Event\Saving::class, ForgetRules::class)
         ->listen(\Flarum\Tags\Event\Deleting::class, ForgetRules::class),
 
+    // Daily: ledger rows older than every window are dropped.
+    (new Extend\Console())
+        ->command(PruneCommand::class)
+        ->schedule(PruneCommand::class, function (Event $event): void {
+            $event->daily()->withoutOverlapping();
+        }),
+
     // Kiosk: listing credits and posting passes let a member past the limit. Its tags with a rule
     // are "metered": Kiosk leaves them to us instead of locking them or charging every post.
     (new Extend\Conditional())
         ->whenExtensionEnabled('ernestdefoe-kiosk', fn (): array => [
             (new Extend\ServiceProvider())->register(KioskServiceProvider::class),
-            new \Ernestdefoe\Kiosk\Extend\MeteredPosting(MeteredTags::class),
+            new \ErnestDefoe\Kiosk\Extend\MeteredPosting(MeteredTags::class),
         ]),
 ];
