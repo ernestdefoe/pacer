@@ -116,11 +116,15 @@ class RuleResource extends AbstractDatabaseResource
     {
         $this->rules->forget();
 
-        // Wider than before (its child tags, or a longer window): count what it now covers too.
-        // The job skips discussions already in the ledger.
+        // Wider than before (its child tags, or a longer window, a group's included): count what it
+        // now covers too. The job skips discussions already in the ledger.
         $before = $model->getPrevious();
+        $longestBefore = Rule::longestHours(
+            is_numeric($before['period_hours'] ?? null) ? (int) $before['period_hours'] : $model->period_hours,
+            array_key_exists('group_limits', $before) ? $before['group_limits'] : $model->group_limits
+        );
         if (($model->wasChanged('include_children') && $model->include_children)
-            || ($model->wasChanged('period_hours') && is_numeric($before['period_hours'] ?? null) && $model->period_hours > (int) $before['period_hours'])) {
+            || Rule::longestHours($model->period_hours, $model->group_limits) > $longestBefore) {
             $this->queue->push(new BackfillRule($model->id));
         }
 

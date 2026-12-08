@@ -153,6 +153,28 @@ class LimitTest extends PacerTestCase
     }
 
     #[Test]
+    public function a_group_window_longer_than_the_rule_is_backfilled_too(): void
+    {
+        foreach (['Bike', 'Lamp', 'Desk'] as $title) {
+            $id = $this->json($this->start(self::VIP, [self::BST], $title))['data']['id'];
+            $this->database()->table('discussions')->where('id', $id)->update(['created_at' => Carbon::now()->subHours(100)]);
+        }
+
+        $rule = $this->rule(self::BST, 1, 72);
+        $this->assertSame(0, $this->database()->table('pacer_starts')->count(), 'Outside the rule\'s 72-hour window');
+
+        $groups = [['groupId' => self::VIP_GROUP, 'max' => 3, 'periodHours' => 168]];
+        $this->assertSame(200, $this->api('PATCH', '/pacer-rules/'.$rule['id'], 1, ['type' => 'pacer-rules', 'id' => $rule['id'], 'attributes' => ['groupLimits' => $groups]])->getStatusCode());
+        $this->assertSame(3, $this->database()->table('pacer_starts')->where('user_id', self::VIP)->count(), 'Inside the VIP group\'s week');
+        $this->assertSame(422, $this->start(self::VIP, [self::BST], 'Sofa')->getStatusCode(), 'VIPs used their 3 this week');
+
+        $this->database()->table('pacer_rules')->delete();
+        $this->database()->table('pacer_starts')->delete();
+        $this->rule(self::BST, 1, 72, true, $groups);
+        $this->assertSame(3, $this->database()->table('pacer_starts')->where('user_id', self::VIP)->count(), 'A new rule looks back over the group\'s week too');
+    }
+
+    #[Test]
     public function the_composer_can_ask_where_a_member_stands(): void
     {
         $this->rule(self::BST, 1, 72);

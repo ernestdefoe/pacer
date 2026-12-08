@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ErnestDefoe\Pacer\Console;
 
 use Carbon\Carbon;
+use ErnestDefoe\Pacer\Rule;
 use ErnestDefoe\Pacer\Rules;
 use ErnestDefoe\Pacer\Start;
 use Illuminate\Console\Command;
@@ -23,7 +24,7 @@ class PruneCommand extends Command
     {
         $longest = 0;
         foreach ($rules->all() as $rule) {
-            $longest = max($longest, $rule['periodHours'], ...array_map(fn (array $group): int => (int) $group['periodHours'], $rule['groups']));
+            $longest = max($longest, Rule::longestHours($rule['periodHours'], $rule['groups']));
         }
 
         $before = Carbon::now()->subHours($longest);

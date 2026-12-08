@@ -14,7 +14,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * A new rule starts from what members already posted in its window, so turning it on does not
- * hand everyone a fresh allowance. Queued: one INSERT … SELECT over up to a year of discussions.
+ * hand everyone a fresh allowance. It looks back over the longest window, a group's included.
+ * Queued: one INSERT … SELECT over up to a year of discussions.
  */
 class BackfillRule extends AbstractJob
 {
@@ -37,7 +38,7 @@ class BackfillRule extends AbstractJob
 
         $source = Discussion::query()
             ->whereNotNull('user_id')
-            ->where('created_at', '>', Carbon::now()->subHours($rule->period_hours))
+            ->where('created_at', '>', Carbon::now()->subHours(Rule::longestHours($rule->period_hours, $rule->group_limits)))
             ->whereExists(fn (QueryBuilder $query) => $query->select('discussion_tag.discussion_id')
                 ->from('discussion_tag')
                 ->whereColumn('discussion_tag.discussion_id', 'discussions.id')

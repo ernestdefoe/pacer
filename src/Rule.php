@@ -39,6 +39,27 @@ class Rule extends AbstractModel
         'updated_at' => 'datetime',
     ];
 
+    /**
+     * The longest window this rule counts over: its own, or a group's if that is longer. Backfill and
+     * pruning go this far back, or a group with a longer window would see old starts as fresh.
+     *
+     * @param mixed $groups group_limits, decoded or as stored (a JSON string)
+     */
+    public static function longestHours(int $periodHours, mixed $groups): int
+    {
+        if (is_string($groups)) {
+            $groups = json_decode($groups, true);
+        }
+        $longest = $periodHours;
+        foreach (is_array($groups) ? $groups : [] as $group) {
+            if (is_array($group) && is_numeric($group['periodHours'] ?? null)) {
+                $longest = max($longest, (int) $group['periodHours']);
+            }
+        }
+
+        return $longest;
+    }
+
     /** @return BelongsTo<Tag, $this> */
     public function tag(): BelongsTo
     {
