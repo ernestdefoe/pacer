@@ -54,7 +54,9 @@ export default class PacerNotice extends Component<Attrs> {
             <input
               type="checkbox"
               checked={!!composer.fields.pacerUseCredit}
-              onchange={(e: Event) => (composer.fields.pacerUseCredit = (e.target as HTMLInputElement).checked)}
+              onchange={(e: Event) => {
+                composer.fields.pacerUseCredit = (e.target as HTMLInputElement).checked;
+              }}
             />
             <span>{app.translator.trans('ernestdefoe-pacer.forum.composer.use_credit', { count: limit.credits })}</span>
           </label>
