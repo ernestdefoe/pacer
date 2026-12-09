@@ -21,12 +21,10 @@ andrewjs18 (vendor/classifieds forum, 2026-12-02: "1 thread every 3 days in buy/
   author are neither checked nor counted.
 - Composer: `GET /api/pacer-allowances` when a discussion composer opens (no page-load cost); the
   notice is spliced into DiscussionComposer's view; `pacerUseCredit` attribute opts into spending.
-- Kiosk (optional): `Kiosk\KioskCreditBank` + Kiosk's `Extend\MeteredPosting` seam (Kiosk then neither
-  locks ruled tags nor auto-spends there). The seam was proposed to the Command Center on 2026-12-05
-  (patch: side-session-notes …/kiosk-metered-posting-seam.patch, local branch
-  `proposal/metered-posting` in ~/github/kiosk). Until a Kiosk release has it: phpstan excludes
-  src/Kiosk, `KioskCreditsTest` skips, composer `conflict` keeps older Kiosk out (bump the version
-  there to the real release).
+- Kiosk (optional, 1.7+): `Kiosk\KioskCreditBank` + Kiosk's `Extend\MeteredPosting` seam (Kiosk then neither
+  locks ruled tags nor auto-spends there). Kiosk 1.7.0 shipped the seam with Pacer 1.0.0; it is a
+  require-dev, so PHPStan covers src/Kiosk and `KioskCreditsTest` runs in CI. composer `conflict`
+  keeps Kiosk <1.7 out.
 
 ## First steps after generating
 

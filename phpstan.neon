@@ -14,9 +14,3 @@ parameters:
     strictRules:
         # Eloquent builders forward static-looking methods through __call: every query trips this.
         dynamicCallOnStaticMethod: false
-    # Kiosk's MeteredPosting seam is not on Packagist yet: until it is (then add ernestdefoe/kiosk
-    # to require-dev and drop these), the Kiosk adapter is left out.
-    excludePaths:
-        - src/Kiosk
-    ignoreErrors:
-        - '#ErnestDefoe\\Kiosk\\#'

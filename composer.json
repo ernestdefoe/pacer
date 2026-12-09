@@ -32,6 +32,7 @@
     },
     "require-dev": {
         "ernestdefoe/flarum-dev-kit": "^1.0",
+        "ernestdefoe/kiosk": "^1.7",
         "flarum/phpstan": "^2.0",
         "flarum/testing": "^2.0",
         "phpstan/phpstan-strict-rules": "^2.0"
@@ -95,6 +96,6 @@
         "ernestdefoe/kiosk": "Sell listing credits that let a member post past the limit."
     },
     "conflict": {
-        "ernestdefoe/kiosk": "<1.6"
+        "ernestdefoe/kiosk": "<1.7"
     }
 }

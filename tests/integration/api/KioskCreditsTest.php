@@ -17,7 +17,7 @@ class KioskCreditsTest extends PacerTestCase
     protected function setUp(): void
     {
         if (! class_exists(\ErnestDefoe\Kiosk\Extend\MeteredPosting::class)) {
-            $this->markTestSkipped('Needs a Kiosk release with Extend\MeteredPosting.');
+            $this->markTestSkipped('Needs Kiosk 1.7 or later (Extend\MeteredPosting).');
         }
 
         $this->pacerExtensions = ['flarum-tags', 'ernestdefoe-kiosk', 'ernestdefoe-pacer'];

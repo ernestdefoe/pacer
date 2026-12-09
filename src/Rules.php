@@ -35,7 +35,11 @@ class Rules
         return $this->rules = $rules;
     }
 
-    /** Every tag some rule covers. @return list<int> */
+    /**
+     * Every tag some rule covers.
+     *
+     * @return list<int>
+     */
     public function tagIds(): array
     {
         $ids = [];
