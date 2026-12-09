@@ -197,6 +197,34 @@ class LimitTest extends PacerTestCase
     }
 
     #[Test]
+    public function updating_a_limit_recounts_only_when_it_widens(): void
+    {
+        $rule = $this->rule(self::BST, 1, 24, false);
+        $backfills = 0;
+        $this->app()->getContainer()->make('events')->listen(\Illuminate\Queue\Events\JobProcessing::class, function ($event) use (&$backfills): void {
+            if (str_contains($event->job->getRawBody(), 'BackfillRule')) {
+                $backfills++;
+            }
+        });
+        $patch = fn (array $attributes) => $this->api('PATCH', '/pacer-rules/'.$rule['id'], 1, ['type' => 'pacer-rules', 'id' => $rule['id'], 'attributes' => $attributes]);
+        $cases = [
+            'a longer period' => [['periodHours' => 48], 1],
+            'a group with a longer window' => [['groupLimits' => [['groupId' => self::VIP_GROUP, 'max' => 3, 'periodHours' => 96]]], 1],
+            'its child tags' => [['includeChildren' => true], 1],
+            'a shorter period' => [['periodHours' => 12], 0],
+            'a shorter group window' => [['groupLimits' => [['groupId' => self::VIP_GROUP, 'max' => 3, 'periodHours' => 24]]], 0],
+            'a larger allowance only' => [['max' => 5], 0],
+            'no child tags' => [['includeChildren' => false], 0],
+        ];
+        foreach ($cases as $label => [$attributes, $queued]) {
+            $backfills = 0;
+            $response = $patch($attributes);
+            $this->assertSame(200, $response->getStatusCode(), $label.': '.$response->getBody());
+            $this->assertSame($queued, $backfills, $label);
+        }
+    }
+
+    #[Test]
     public function the_composer_can_ask_where_a_member_stands(): void
     {
         $this->rule(self::BST, 1, 72);
