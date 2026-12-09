@@ -22,6 +22,13 @@ class PruneCommand extends Command
 
     public function handle(Rules $rules): int
     {
+        // No limits, no window to measure age against: keep everything rather than empty the ledger.
+        if ($rules->all() === []) {
+            $this->info('No posting limits, so nothing was deleted.');
+
+            return self::SUCCESS;
+        }
+
         $longest = 0;
         foreach ($rules->all() as $rule) {
             $longest = max($longest, Rule::longestHours($rule['periodHours'], $rule['groups']));
