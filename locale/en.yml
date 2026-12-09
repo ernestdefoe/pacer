@@ -38,6 +38,7 @@ ernestdefoe-pacer:
     use_credit: "{count, plural, one {You have # listing credit: choose to use it in the composer to post now.} other {You have # listing credits: choose to use one in the composer to post now.}}"
     busy: Your last discussion is still being saved. Try again in a moment.
     invalid_group_limits: Check the group limits; each needs a group, a number and a period.
+    unknown_group: There is no group with ID {id}.
 
   lib:
     in_minutes: "{count, plural, one {in # minute} other {in # minutes}}"

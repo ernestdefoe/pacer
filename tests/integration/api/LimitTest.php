@@ -273,6 +273,10 @@ class LimitTest extends PacerTestCase
         foreach ([['groupId' => 5, 'max' => '1.5', 'periodHours' => 24], ['groupId' => 5, 'max' => 1, 'periodHours' => '1e3'], ['groupId' => 5.5, 'max' => 1, 'periodHours' => 24], ['groupId' => '5', 'max' => 1, 'periodHours' => 24]] as $bad) {
             $this->assertSame(422, $this->api('PATCH', '/pacer-rules/'.$rule['id'], 1, ['type' => 'pacer-rules', 'id' => $rule['id'], 'attributes' => ['groupLimits' => [$bad]]])->getStatusCode(), 'Whole numbers only: '.json_encode($bad));
         }
+        $unknown = $this->api('PATCH', '/pacer-rules/'.$rule['id'], 1, ['type' => 'pacer-rules', 'id' => $rule['id'], 'attributes' => ['groupLimits' => [['groupId' => 5, 'max' => 3, 'periodHours' => 24], ['groupId' => 99, 'max' => 3, 'periodHours' => 24]]]]);
+        $this->assertSame(422, $unknown->getStatusCode(), 'A group that does not exist');
+        $this->assertSame('ernestdefoe-pacer.api.unknown_group', $this->error($unknown));
+        $this->assertSame('[]', (string) $this->database()->table('pacer_rules')->where('id', $rule['id'])->value('group_limits'), 'Nothing saved');
         $this->assertSame(200, $this->api('PATCH', '/pacer-rules/'.$rule['id'], 1, ['type' => 'pacer-rules', 'id' => $rule['id'], 'attributes' => ['groupLimits' => [['groupId' => 5, 'max' => 3, 'periodHours' => 24]]]])->getStatusCode());
 
         $this->assertSame(200, $this->api('PATCH', '/pacer-rules/'.$rule['id'], 1, ['type' => 'pacer-rules', 'id' => $rule['id'], 'attributes' => ['max' => 2]])->getStatusCode());

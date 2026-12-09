@@ -12,6 +12,7 @@ use Flarum\Api\Endpoint;
 use Flarum\Api\Resource\AbstractDatabaseResource;
 use Flarum\Api\Schema;
 use Flarum\Foundation\ValidationException;
+use Flarum\Group\Group;
 use Flarum\Locale\TranslatorInterface;
 use Illuminate\Contracts\Queue\Queue;
 use Illuminate\Database\Eloquent\Builder;
@@ -179,6 +180,12 @@ class RuleResource extends AbstractDatabaseResource
             }
 
             $out[$group] = ['groupId' => $group, 'max' => $max, 'periodHours' => $period];
+        }
+
+        // Every group must exist: one query for all of them.
+        $missing = $out === [] ? [] : array_diff(array_keys($out), array_map('intval', Group::query()->whereIn('id', array_keys($out))->pluck('id')->all()));
+        if ($missing !== []) {
+            throw new ValidationException(['groupLimits' => $this->translator->trans('ernestdefoe-pacer.api.unknown_group', ['id' => (string) reset($missing)])]);
         }
 
         return array_values($out);
