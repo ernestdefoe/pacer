@@ -24,7 +24,13 @@ class PruneTest extends ConsoleTestCase
             ],
         ]);
 
-        $this->assertStringContainsString('1 old records deleted.', $this->runCommand(['command' => 'pacer:prune']));
+        // More than one batch of old rows, so the loop runs past its first delete.
+        $old = Carbon::now()->subHours(400);
+        foreach (array_chunk(range(3, 2 + 2 * \ErnestDefoe\Pacer\Console\PruneCommand::BATCH + 5), 500) as $ids) {
+            $this->database()->table('pacer_starts')->insert(array_map(fn (int $id): array => ['id' => $id, 'user_id' => 1, 'rule_id' => 1, 'paid' => false, 'created_at' => $old], $ids));
+        }
+
+        $this->assertStringContainsString((2 * \ErnestDefoe\Pacer\Console\PruneCommand::BATCH + 6).' old records deleted.', $this->runCommand(['command' => 'pacer:prune']));
         $this->assertSame([1], $this->database()->table('pacer_starts')->pluck('id')->map(fn ($id) => (int) $id)->all(), 'Inside the 240-hour group window: kept');
     }
 

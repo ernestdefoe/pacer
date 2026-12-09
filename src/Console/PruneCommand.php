@@ -16,6 +16,8 @@ use Illuminate\Console\Command;
  */
 class PruneCommand extends Command
 {
+    public const BATCH = 1000;
+
     protected $signature = 'pacer:prune';
 
     protected $description = 'Delete posting-limit records older than the longest limit window.';
@@ -36,13 +38,12 @@ class PruneCommand extends Command
 
         $before = Carbon::now()->subHours($longest);
         $deleted = 0;
+        // One statement per batch on every driver: MySQL/MariaDB natively, PostgreSQL and SQLite
+        // through Laravel's ctid/rowid subquery.
         do {
-            $ids = Start::query()->where('created_at', '<', $before)->orderBy('id')->limit(1000)->pluck('id')->all();
-            if ($ids !== []) {
-                Start::query()->whereIn('id', $ids)->delete();
-                $deleted += count($ids);
-            }
-        } while (count($ids) === 1000);
+            $batch = Start::query()->toBase()->where('created_at', '<', $before)->orderBy('id')->limit(self::BATCH)->delete();
+            $deleted += $batch;
+        } while ($batch === self::BATCH);
 
         $this->info($deleted.' old records deleted.');
 
