@@ -33,11 +33,15 @@ class RuleResource extends AbstractDatabaseResource
 
     public const MAX_PERIOD_HOURS = 8760;
 
+    /** @var \WeakMap<Rule, array{includeChildren: bool, longest: int}> */
+    private \WeakMap $before;
+
     public function __construct(
         private readonly Rules $rules,
         private readonly TranslatorInterface $translator,
         private readonly Queue $queue,
     ) {
+        $this->before = new \WeakMap();
     }
 
     public function type(): string
@@ -111,6 +115,22 @@ class RuleResource extends AbstractDatabaseResource
         return $model;
     }
 
+    /**
+     * What the rule covered before this update, taken from the stored values before the save.
+     *
+     * @param Context $context
+     */
+    public function updating(object $model, BaseContext $context): ?object
+    {
+        $period = $model->getOriginal('period_hours');
+        $this->before[$model] = [
+            'includeChildren' => (bool) $model->getOriginal('include_children'),
+            'longest' => Rule::longestHours(is_numeric($period) ? (int) $period : $model->period_hours, $model->getOriginal('group_limits')),
+        ];
+
+        return $model;
+    }
+
     /** @param Context $context */
     public function updated(object $model, BaseContext $context): ?object
     {
@@ -118,13 +138,11 @@ class RuleResource extends AbstractDatabaseResource
 
         // Wider than before (its child tags, or a longer window, a group's included): count what it
         // now covers too. The job skips discussions already in the ledger.
-        $before = $model->getPrevious();
-        $longestBefore = Rule::longestHours(
-            is_numeric($before['period_hours'] ?? null) ? (int) $before['period_hours'] : $model->period_hours,
-            array_key_exists('group_limits', $before) ? $before['group_limits'] : $model->group_limits
-        );
-        if (($model->wasChanged('include_children') && $model->include_children)
-            || Rule::longestHours($model->period_hours, $model->group_limits) > $longestBefore) {
+        $before = $this->before[$model] ?? null;
+        unset($this->before[$model]);
+        if ($before !== null
+            && (($model->include_children && ! $before['includeChildren'])
+                || Rule::longestHours($model->period_hours, $model->group_limits) > $before['longest'])) {
             $this->queue->push(new BackfillRule($model->id));
         }
 
