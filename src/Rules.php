@@ -68,7 +68,7 @@ class Rules
         $children = [];
         $parents = $rules->where('include_children', true)->pluck('tag_id')->all();
         if ($parents !== []) {
-            foreach (Tag::query()->whereIn('parent_id', $parents)->get(['id', 'parent_id']) as $tag) {
+            foreach (Tag::query()->whereIn('parent_id', $parents)->orderBy('id')->get(['id', 'parent_id']) as $tag) {
                 $children[(int) $tag->parent_id][] = (int) $tag->id;
             }
         }
