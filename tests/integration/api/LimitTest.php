@@ -146,6 +146,7 @@ class LimitTest extends PacerTestCase
 
         $pdo = $this->app()->getContainer()->make(\Illuminate\Database\ConnectionInterface::class)->getPdo();
         $pdo->setAttribute(\PDO::ATTR_EMULATE_PREPARES, true);
+
         try {
             $this->app()->getContainer()->call([new \ErnestDefoe\Pacer\Job\BackfillRule((int) $rule['id']), 'handle']);
         } finally {
