@@ -49,13 +49,12 @@ class BackfillRule extends AbstractJob
                 ->whereColumn('pacer_starts.discussion_id', 'discussions.id')
                 ->where('pacer_starts.rule_id', $rule->id))
             ->toBase()
-            // The rule id and `paid` are constants in every row: bound values, the only raw part.
+            // The rule id is the same in every row: a bound value, the only raw part. `paid` is left to
+            // its column default (false): a bound boolean is an integer to PostgreSQL under emulated prepares.
             ->select(['user_id'])
             ->selectRaw('? as rule_id', [$rule->id])
-            ->addSelect('id')
-            ->selectRaw('? as paid', [false])
-            ->addSelect('created_at');
+            ->addSelect(['id', 'created_at']);
 
-        Start::query()->insertUsing(['user_id', 'rule_id', 'discussion_id', 'paid', 'created_at'], $source);
+        Start::query()->insertUsing(['user_id', 'rule_id', 'discussion_id', 'created_at'], $source);
     }
 }

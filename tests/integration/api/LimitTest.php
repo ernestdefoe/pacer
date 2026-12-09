@@ -136,6 +136,27 @@ class LimitTest extends PacerTestCase
     }
 
     #[Test]
+    public function the_backfill_query_needs_no_typed_bindings(): void
+    {
+        // Under emulated prepares PostgreSQL sees bound values as typed literals: a bound false (sent
+        // as 0) can't go into the boolean `paid` column. The backfill leaves `paid` to its default.
+        $this->start(self::MEMBER, [self::BST], 'Posted before the rule');
+        $rule = $this->rule(self::BST, 1, 72);
+        $this->database()->table('pacer_starts')->delete();
+
+        $pdo = $this->app()->getContainer()->make(\Illuminate\Database\ConnectionInterface::class)->getPdo();
+        $pdo->setAttribute(\PDO::ATTR_EMULATE_PREPARES, true);
+        try {
+            $this->app()->getContainer()->call([new \ErnestDefoe\Pacer\Job\BackfillRule((int) $rule['id']), 'handle']);
+        } finally {
+            $pdo->setAttribute(\PDO::ATTR_EMULATE_PREPARES, false);
+        }
+
+        $this->assertSame(1, $this->database()->table('pacer_starts')->count());
+        $this->assertFalse((bool) $this->database()->table('pacer_starts')->value('paid'));
+    }
+
+    #[Test]
     public function widening_a_rule_counts_what_it_now_covers(): void
     {
         $id = $this->json($this->start(self::MEMBER, [self::BST], 'Posted a while ago'))['data']['id'];
