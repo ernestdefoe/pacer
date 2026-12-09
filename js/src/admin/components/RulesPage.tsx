@@ -204,11 +204,11 @@ export default class RulesPage extends ExtensionPage {
   private save(draft: Draft) {
     const groupLimits: GroupLimit[] = draft.groups
       .filter((g) => g.groupId)
-      .map((g) => ({ groupId: Number(g.groupId), max: g.noLimit ? null : Math.max(0, Number(g.max) || 0), periodHours: toHours(g) }));
+      .map((g) => ({ groupId: Number(g.groupId), max: g.noLimit ? null : Math.max(0, Math.round(Number(g.max) || 0)), periodHours: toHours(g) }));
 
     const attributes: Record<string, unknown> = {
       includeChildren: draft.includeChildren,
-      max: Math.max(0, Number(draft.max) || 0),
+      max: Math.max(0, Math.round(Number(draft.max) || 0)),
       periodHours: toHours(draft),
       groupLimits,
     };

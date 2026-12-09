@@ -234,12 +234,18 @@ class LimitTest extends PacerTestCase
 
         $this->assertContains($this->api('POST', '/pacer-rules', null, $body)->getStatusCode(), [400, 401], 'A guest is turned away');
         $this->assertSame(403, $this->api('POST', '/pacer-rules', self::MOD, $body)->getStatusCode());
+        $this->assertSame(401, $this->api('GET', '/pacer-rules', null)->getStatusCode(), 'A guest is asked to log in');
         $this->assertSame(403, $this->api('GET', '/pacer-rules', self::MEMBER)->getStatusCode());
         $this->assertSame(403, $this->api('DELETE', '/pacer-rules/'.$rule['id'], self::MOD)->getStatusCode());
 
         $this->assertSame(422, $this->api('POST', '/pacer-rules', 1, ['type' => 'pacer-rules', 'attributes' => ['tagId' => self::BST, 'max' => 1, 'periodHours' => 1]])->getStatusCode(), 'One rule per tag');
         $this->assertSame(422, $this->api('POST', '/pacer-rules', 1, ['type' => 'pacer-rules', 'attributes' => ['tagId' => self::GENERAL, 'max' => 1, 'periodHours' => 0]])->getStatusCode());
         $this->assertSame(422, $this->api('PATCH', '/pacer-rules/'.$rule['id'], 1, ['type' => 'pacer-rules', 'id' => $rule['id'], 'attributes' => ['groupLimits' => [['groupId' => 5, 'max' => -1, 'periodHours' => 1]]]])->getStatusCode());
+
+        foreach ([['groupId' => 5, 'max' => '1.5', 'periodHours' => 24], ['groupId' => 5, 'max' => 1, 'periodHours' => '1e3'], ['groupId' => 5.5, 'max' => 1, 'periodHours' => 24], ['groupId' => '5', 'max' => 1, 'periodHours' => 24]] as $bad) {
+            $this->assertSame(422, $this->api('PATCH', '/pacer-rules/'.$rule['id'], 1, ['type' => 'pacer-rules', 'id' => $rule['id'], 'attributes' => ['groupLimits' => [$bad]]])->getStatusCode(), 'Whole numbers only: '.json_encode($bad));
+        }
+        $this->assertSame(200, $this->api('PATCH', '/pacer-rules/'.$rule['id'], 1, ['type' => 'pacer-rules', 'id' => $rule['id'], 'attributes' => ['groupLimits' => [['groupId' => 5, 'max' => 3, 'periodHours' => 24]]]])->getStatusCode());
 
         $this->assertSame(200, $this->api('PATCH', '/pacer-rules/'.$rule['id'], 1, ['type' => 'pacer-rules', 'id' => $rule['id'], 'attributes' => ['max' => 2]])->getStatusCode());
         $this->assertSame(2, $this->database()->table('pacer_rules')->value('max_discussions'));

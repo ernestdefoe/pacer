@@ -59,7 +59,7 @@ class RuleResource extends AbstractDatabaseResource
     public function endpoints(): array
     {
         return [
-            Endpoint\Index::make()->admin()->defaultInclude(['tag']),
+            Endpoint\Index::make()->authenticated()->admin()->defaultInclude(['tag']),
             Endpoint\Create::make()->authenticated()->admin()->defaultInclude(['tag']),
             Endpoint\Update::make()->authenticated()->admin()->defaultInclude(['tag']),
             Endpoint\Delete::make()->authenticated()->admin(),
@@ -153,13 +153,14 @@ class RuleResource extends AbstractDatabaseResource
             $max = is_array($row) ? ($row['max'] ?? null) : null;
             $period = is_array($row) ? ($row['periodHours'] ?? null) : null;
 
-            if (! is_numeric($group)
-                || ($max !== null && (! is_numeric($max) || $max < 0 || $max > self::MAX_DISCUSSIONS))
-                || ! is_numeric($period) || $period < 1 || $period > self::MAX_PERIOD_HOURS) {
+            // Whole numbers only: is_numeric would let '1.5' or '1e3' through.
+            if (! is_int($group) || $group < 1
+                || ($max !== null && (! is_int($max) || $max < 0 || $max > self::MAX_DISCUSSIONS))
+                || ! is_int($period) || $period < 1 || $period > self::MAX_PERIOD_HOURS) {
                 throw new ValidationException(['groupLimits' => $this->translator->trans('ernestdefoe-pacer.api.invalid_group_limits')]);
             }
 
-            $out[(int) $group] = ['groupId' => (int) $group, 'max' => $max === null ? null : (int) $max, 'periodHours' => (int) $period];
+            $out[$group] = ['groupId' => $group, 'max' => $max, 'periodHours' => $period];
         }
 
         return array_values($out);
