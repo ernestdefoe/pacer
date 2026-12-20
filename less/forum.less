@@ -17,6 +17,10 @@
     // Same palette, a firmer edge: it is the one thing in the way of posting.
     box-shadow: inset 3px 0 0 var(--alert-error-bg, var(--primary-color));
   }
+  // Right-to-left: the firmer edge sits on the reading-start side.
+  &--blocked:dir(rtl) {
+    box-shadow: inset -3px 0 0 var(--alert-error-bg, var(--primary-color));
+  }
 
   &-icon {
     margin-top: 3px;
@@ -70,7 +74,7 @@
 // The notice is the composer header's last item: a full-width row under the title and tags.
 .ComposerBody-header > li.item-pacerNotice {
   display: block;
-  margin-right: 0;
+  margin-inline-end: 0;
   padding-top: 8px;
 
   .PacerNotice {
